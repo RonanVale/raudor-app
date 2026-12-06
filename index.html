@@ -61,6 +61,15 @@
       color: var(--gold);
       border: 1px solid rgba(212, 175, 55, 0.3);
     }
+    .badge-gate {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
     .tagline { font-size: 0.85rem; color: var(--muted); }
 
     .wallet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -89,6 +98,14 @@
     .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
     .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
     .btn-outline:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+    .btn-gate {
+      width: 100%;
+      margin-top: 8px;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+    .btn-gate:hover:not(:disabled) { background: rgba(34, 197, 94, 0.28); }
 
     .stats-grid {
       display: grid;
@@ -177,6 +194,12 @@
       display: block;
       color: #86efac;
     }
+    .vault-result {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(34, 197, 94, 0.4);
+    }
+    .vault-note { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
 
     .panel {
       background: var(--surface);
@@ -203,6 +226,7 @@
       font-size: 0.84rem;
     }
     input:focus { outline: none; border-color: var(--gold); }
+    .hint { font-size: 0.74rem; color: var(--muted); margin-top: 5px; }
 
     footer {
       margin-top: 48px;
@@ -264,7 +288,7 @@
     <div class="section-head">
       <div>
         <h2>Verified Quantitative Research Registry</h2>
-        <div class="section-sub">One-click atomic settlement: 90% Creator Royalty • 5% Permanent Burn • 5% Audit Reserve (No separate approve required)</div>
+        <div class="section-sub">One-click atomic settlement (90% Creator • 5% Burn • 5% Reserve) with cryptographic off-chain token-gating.</div>
       </div>
       <button class="btn-outline" onclick="loadProtocolState()">Refresh On-Chain Data</button>
     </div>
@@ -276,7 +300,7 @@
     <div class="section-head">
       <div>
         <h2>Publish New Quantitative Module</h2>
-        <div class="section-sub">Permissionless registration. Creators automatically receive permanent entitlement and 90.0% of all future license settlements.</div>
+        <div class="section-sub">For private token-gated assets, enter <span class="mono">raudor-gate://protected</span> as Access URI so the real file link is never exposed on BaseScan.</div>
       </div>
     </div>
 
@@ -284,11 +308,12 @@
       <div class="form-grid">
         <div>
           <label for="workTitle">Module Title</label>
-          <input id="workTitle" type="text" placeholder="e.g. Macroeconomic Early Warning System (EWS) v1" />
+          <input id="workTitle" type="text" placeholder="e.g. Equity Valuation & Forensic Engine v1" />
         </div>
         <div>
-          <label for="workUri">Access URI / IPFS CID / Dashboard URL</label>
-          <input id="workUri" type="text" placeholder="e.g. ipfs://Qm... or https://..." />
+          <label for="workUri">Access URI (Public or Token-Gated)</label>
+          <input id="workUri" type="text" value="raudor-gate://protected" placeholder="raudor-gate://protected" />
+          <div class="hint">Keep <code>raudor-gate://protected</code> to protect link via Token-Gate Vault.</div>
         </div>
         <div>
           <label for="workPrice">License Price (RDR)</label>
@@ -312,9 +337,13 @@
 
   <script>
     const CONTRACT_ADDRESS = "0xbBd90914ce3059A00495f56Ec1914082eA3754ad";
+    const TARGET_CHAIN_ID = 84532;
     const TARGET_CHAIN_HEX = "0x14a34";
     const RPC_URL = "https://sepolia.base.org";
     const EXPLORER_URL = "https://sepolia.basescan.org";
+
+    // GANTI URL DI BAWAH DENGAN DOMAIN VERCEL MILIKMU (contoh: https://raudor-gate.vercel.app/api/unlock)
+    const GATE_API_URL = "https://raudor-gate.vercel.app/api/unlock";
 
     const RAUDOR_ABI = [
       "function MAX_SUPPLY() view returns (uint256)",
@@ -502,6 +531,7 @@
         const w = await readContract.works(i);
         const unlocked = userAddress ? await readContract.hasAccess(i, userAddress) : false;
         const isCreator = userAddress && w.creator.toLowerCase() === userAddress.toLowerCase();
+        const isGated = w.metadataURI.trim().startsWith("raudor-gate://");
 
         const priceFormatted = formatRdr(w.price, 2);
         const creatorCut = formatRdr((w.price * 9000n) / 10000n, 2);
@@ -514,10 +544,14 @@
           actionHtml = `
             <div class="unlocked-box">
               <strong>${isCreator ? "Creator Entitlement Verified ✓" : "On-Chain License Verified ✓"}</strong>
-              ${href
-                ? `<a class="uri" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open Research Access → ${escapeHtml(w.metadataURI)}</a>`
-                : `<span class="uri">Content Identifier: ${escapeHtml(w.metadataURI)}</span>`
+              ${!isGated && href
+                ? `<a class="uri" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Public URI → ${escapeHtml(w.metadataURI)}</a>`
+                : (!isGated ? `<span class="uri">On-Chain Ref: ${escapeHtml(w.metadataURI)}</span>` : "")
               }
+              <button id="gateBtn-${i}" class="btn-gate" onclick="unlockProtectedAsset(${i})">
+                🔐 Sign & Unlock Protected Vault (Gasless)
+              </button>
+              <div id="vaultResult-${i}"></div>
             </div>`;
         } else if (!w.active) {
           actionHtml = `<button class="btn-outline" disabled>Inactive Module</button>`;
@@ -532,7 +566,7 @@
           <div class="work-card">
             <div>
               <div class="work-top">
-                <span class="work-id">MODULE #${w.id.toString()}</span>
+                <span class="work-id">MODULE #${w.id.toString()} ${isGated ? '<span class="badge-gate">TOKEN-GATED</span>' : ""}</span>
                 <span class="badge">${w.totalSales.toString()} ${Number(w.totalSales) === 1 ? "License" : "Licenses"}</span>
               </div>
               <div class="work-title">${escapeHtml(w.title)}</div>
@@ -549,6 +583,71 @@
       }
 
       grid.innerHTML = cards.join("");
+    }
+
+    async function unlockProtectedAsset(workId) {
+      if (!signer || !userAddress) {
+        await connectWallet();
+        return;
+      }
+
+      const btn = document.getElementById(`gateBtn-${workId}`);
+      const resultBox = document.getElementById(`vaultResult-${workId}`);
+
+      try {
+        btn.disabled = true;
+        btn.textContent = "Waiting for Wallet Signature (No Gas)...";
+
+        const timestamp = Date.now();
+        const checksumAddress = ethers.getAddress(userAddress);
+        const challengeMessage = [
+          "Raudor Protocol — Research Access Verification",
+          `Contract: ${CONTRACT_ADDRESS}`,
+          `ChainId: ${TARGET_CHAIN_ID}`,
+          `WorkId: ${workId}`,
+          `Wallet: ${checksumAddress}`,
+          `Timestamp: ${timestamp}`
+        ].join("\n");
+
+        // 1. Tanda tangan kriptografi off-chain (gratis, tanpa biaya gas)
+        const signature = await signer.signMessage(challengeMessage);
+
+        btn.textContent = "Verifying On-Chain License...";
+
+        // 2. Kirim bukti tanda tangan ke server Token-Gate
+        const response = await fetch(GATE_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workId: String(workId),
+            address: checksumAddress,
+            timestamp,
+            signature
+          })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Verification rejected by Token-Gate.");
+        }
+
+        // 3. Tampilkan tautan rahasia dari brankas
+        resultBox.innerHTML = `
+          <div class="vault-result">
+            <div><strong>Vault Unlocked (${escapeHtml(data.role)})</strong></div>
+            <a class="uri" href="${escapeHtml(data.accessUrl)}" target="_blank" rel="noopener noreferrer">
+              Open Protected Research File →
+            </a>
+            ${data.note ? `<div class="vault-note">${escapeHtml(data.note)}</div>` : ""}
+          </div>
+        `;
+        btn.textContent = "✓ Vault Access Granted";
+        showStatus(`Cryptographic signature verified on-chain for Module #${workId}.`, "success");
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "🔐 Sign & Unlock Protected Vault (Gasless)";
+        showStatus(`Token-Gate verification failed: ${escapeHtml(err.shortMessage || err.message)}`, "error");
+      }
     }
 
     async function registerWork() {
@@ -577,10 +676,10 @@
         await tx.wait();
 
         document.getElementById("workTitle").value = "";
-        document.getElementById("workUri").value = "";
+        document.getElementById("workUri").value = "raudor-gate://protected";
         document.getElementById("workPrice").value = "";
 
-        showStatus(`Module registered on-chain! <a href="${EXPLORER_URL}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer">Inspect Tx</a>`, "success");
+        showStatus(`Module registered on-chain! Remember to add its secret link to RESEARCH_VAULT in Vercel. <a href="${EXPLORER_URL}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer">Inspect Tx</a>`, "success");
         await loadProtocolState();
       } catch (err) {
         showStatus(`Registration failed: ${escapeHtml(formatError(err))}`, "error");
