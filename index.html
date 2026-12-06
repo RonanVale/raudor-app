@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raudor (RDR) — Verifiable Quantitative Research Protocol</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #090b0f;
+      --surface: #11151d;
+      --surface-2: #171d28;
+      --border: #232b3a;
+      --text: #e8edf5;
+      --muted: #8b98ae;
+      --gold: #d4af37;
+      --gold-dim: rgba(212, 175, 55, 0.14);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top right, rgba(212, 175, 55, 0.06), transparent 40%), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-size: 1.45rem; letter-spacing: 0.06em; font-weight: 700; }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--gold-dim);
+      color: var(--gold);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+    }
+    .tagline { font-size: 0.85rem; color: var(--muted); }
+
+    .wallet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: var(--text);
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--gold); color: #090b0f; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+    .btn-success { background: var(--green-dim); border-color: rgba(34, 197, 94, 0.4); color: var(--green); }
+
+    /* Telemetry Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; color: var(--text); }
+    .stat-sub { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+    .accent-gold { color: var(--gold); }
+    .accent-green { color: var(--green); }
+
+    /* Alert / Toast */
+    #statusBanner {
+      display: none;
+      margin-bottom: 20px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    #statusBanner.info { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; }
+    #statusBanner.success { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    #statusBanner.error { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+
+    /* Section */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 28px 0 14px;
+    }
+    .section-head h2 { font-size: 1.1rem; font-weight: 600; }
+    .section-sub { font-size: 0.83rem; color: var(--muted); }
+
+    /* Works Grid */
+    .works-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .work-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .work-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .work-id { font-family: var(--mono); font-size: 0.75rem; color: var(--gold); }
+    .work-title { font-size: 1.05rem; font-weight: 600; margin-top: 4px; }
+    .work-meta { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 6px; word-break: break-all; }
+
+    .split-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .split-box strong { color: var(--text); font-family: var(--mono); }
+
+    .unlocked-box {
+      background: var(--green-dim);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+    .unlocked-box .uri {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      word-break: break-all;
+      margin-top: 6px;
+      display: block;
+      color: #86efac;
+    }
+
+    /* Form Card */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-top: 12px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+    input:focus { outline: none; border-color: var(--gold); }
+
+    /* Footer */
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .mono { font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-row">
+          <h1>RAUDOR</h1>
+          <span class="badge">RDR • BASE SEPOLIA TESTNET</span>
+        </div>
+        <div class="tagline">Real Value. Audited Code. Fixed Scarcity. — Atomic 90 / 5 / 5 Research Registry</div>
+      </div>
+
+      <div class="wallet-bar">
+        <div id="balancePill" class="pill" style="display:none;">0.00 RDR</div>
+        <button id="addTokenBtn" class="btn-outline" style="display:none;" onclick="addRdrToMetaMask()">+ Add RDR</button>
+        <button id="connectBtn" class="btn-primary" onclick="connectWallet()">Connect Wallet</button>
+      </div>
+    </header>
+
+    <div id="statusBanner"></div>
+
+    <!-- Live On-Chain Telemetry -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Circulating Supply</div>
+        <div class="stat-value" id="statSupply">—</div>
+        <div class="stat-sub">Hard Cap: 21,000,000 RDR (Zero Mint)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Permanently Burned</div>
+        <div class="stat-value accent-gold" id="statBurned">—</div>
+        <div class="stat-sub">5.0% Auto-Burn on Every Settlement</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cumulative Protocol Volume</div>
+        <div class="stat-value" id="statVolume">—</div>
+        <div class="stat-sub">Verified Gross On-Chain Licensing</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Registered Research Modules</div>
+        <div class="stat-value accent-green" id="statWorks">—</div>
+        <div class="stat-sub">Immutable On-Chain Entitlements</div>
+      </div>
+    </section>
+
+    <!-- Research Catalog -->
+    <div class="section-head">
+      <div>
+        <h2>Verified Quantitative Research Registry</h2>
+        <div class="section-sub">One-click atomic settlement: 90% Creator Royalty • 5% Permanent Burn • 5% Audit Reserve (No separate approve required)</div>
+      </div>
+      <button class="btn-outline" onclick="loadProtocolState()">Refresh On-Chain Data</button>
+    </div>
+
+    <div id="worksGrid" class="works-grid">
+      <div class="stat-card">Loading on-chain registry from Base Sepolia...</div>
+    </div>
+
+    <!-- Creator Publishing Panel -->
+    <div class="section-head">
+      <div>
+        <h2>Publish New Quantitative Module</h2>
+        <div class="section-sub">Permissionless registration. Creators automatically receive permanent entitlement and 90.0% of all future license settlements.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="form-grid">
+        <div>
+          <label for="workTitle">Module Title</label>
+          <input id="workTitle" type="text" placeholder="e.g. Macroeconomic Early Warning System (EWS) v1" />
+        </div>
+        <div>
+          <label for="workUri">Access URI / IPFS CID / Dashboard URL</label>
+          <input id="workUri" type="text" placeholder="e.g. ipfs://Qm... or https://..." />
+        </div>
+        <div>
+          <label for="workPrice">License Price (RDR)</label>
+          <input id="workPrice" type="number" step="any" min="0.0001" placeholder="e.g. 100" />
+        </div>
+      </div>
+      <button id="registerBtn" class="btn-primary" onclick="registerWork()">Register Module On-Chain</button>
+    </div>
+
+    <footer>
+      <div>
+        Contract: <a id="contractLink" target="_blank" rel="noopener noreferrer" class="mono"></a>
+      </div>
+      <div>
+        <a href="https://github.com/RonanVale/raudor-litepaper" target="_blank" rel="noopener noreferrer">Litepaper v1.0</a> •
+        <a href="https://github.com/RonanVale/raudor-contracts" target="_blank" rel="noopener noreferrer">Smart Contracts</a> •
+        <span>Protocol Reserve: <span id="reserveAddr" class="mono">—</span></span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const CONTRACT_ADDRESS = "0xbBd90914ce3059A00495f56Ec1914082eA3754ad";
+    const TARGET_CHAIN_ID = 84532;
+    const TARGET_CHAIN_HEX = "0x14a34";
+    const RPC_URL = "https://sepolia.base.org";
+    const EXPLORER_URL = "https://sepolia.basescan.org";
+
+    const RAUDOR_ABI = [
+      "function MAX_SUPPLY() view returns (uint256)",
+      "function totalSupply() view returns (uint256)",
+      "function totalBurned() view returns (uint256)",
+      "function totalProtocolVolume() view returns (uint256)",
+      "function PROTOCOL_RESERVE() view returns (address)",
+      "function balanceOf(address) view returns (uint256)",
+      "function workCount() view returns (uint256)",
+      "function works(uint256) view returns (uint256 id, address creator, string title, string metadataURI, uint256 price, uint256 totalSales, bool active)",
+      "function hasAccess(uint256, address) view returns (bool)",
+      "function registerWork(string _title, string _metadataURI, uint256 _price) returns (uint256)",
+      "function purchaseAccess(uint256 _workId)"
+    ];
+
+    const readProvider = new ethers.JsonRpcProvider(RPC_URL);
+    const readContract = new ethers.Contract(CONTRACT_ADDRESS, RAUDOR_ABI, readProvider);
+
+    let browserProvider = null;
+    let signer = null;
+    let writeContract = null;
+    let userAddress = null;
+
+    function shortAddr(addr) {
+      return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : "—";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatRdr(weiVal, decimals = 2) {
+      const num = Number(ethers.formatUnits(weiVal, 18));
+      return num.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }) + " RDR";
+    }
+
+    function showStatus(message, type = "info") {
+      const el = document.getElementById("statusBanner");
+      el.className = type;
+      el.innerHTML = message;
+      el.style.display = "block";
+    }
+
+    function resolveUriLink(uri) {
+      const clean = uri.trim();
+      if (clean.startsWith("ipfs://")) {
+        return "https://ipfs.io/ipfs/" + clean.slice(7);
+      }
+      if (clean.startsWith("https://") || clean.startsWith("http://")) {
+        return clean;
+      }
+      return null;
+    }
+
+    async function ensureBaseSepolia() {
+      const chainIdHex = await window.ethereum.request({ method: "eth_chainId" });
+      if (chainIdHex.toLowerCase() === TARGET_CHAIN_HEX) return true;
+
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: TARGET_CHAIN_HEX }]
+        });
+        return true;
+      } catch (switchErr) {
+        if (switchErr.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: TARGET_CHAIN_HEX,
+              chainName: "Base Sepolia Testnet",
+              nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+              rpcUrls: [RPC_URL],
+              blockExplorerUrls: [EXPLORER_URL]
+            }]
+          });
+          return true;
+        }
+        throw switchErr;
+      }
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        showStatus("MetaMask or a compatible Web3 wallet is required to transact.", "error");
+        return;
+      }
+      try {
+        showStatus("Connecting wallet and verifying Base Sepolia network...", "info");
+        await ensureBaseSepolia();
+        browserProvider = new ethers.BrowserProvider(window.ethereum);
+        await browserProvider.send("eth_requestAccounts", []);
+        signer = await browserProvider.getSigner();
+        userAddress = await signer.getAddress();
+        writeContract = new ethers.Contract(CONTRACT_ADDRESS, RAUDOR_ABI, signer);
+
+        document.getElementById("connectBtn").textContent = shortAddr(userAddress);
+        document.getElementById("connectBtn").className = "btn-outline";
+        document.getElementById("addTokenBtn").style.display = "inline-block";
+        document.getElementById("balancePill").style.display = "inline-block";
+
+        showStatus(`Wallet connected: <span class="mono">${userAddress}</span> on Base Sepolia.`, "success");
+        await loadProtocolState();
+      } catch (err) {
+        showStatus(`Connection failed: ${escapeHtml(err.shortMessage || err.message)}`, "error");
+      }
+    }
+
+    async function addRdrToMetaMask() {
+      if (!window.ethereum) return;
+      try {
+        await window.ethereum.request({
+          method: "wallet_watchAsset",
+          params: {
+            type: "ERC20",
+            options: {
+              address: CONTRACT_ADDRESS,
+              symbol: "RDR",
+              decimals: 18
+            }
+          }
+        });
+      } catch (err) {
+        showStatus(`Could not add token: ${escapeHtml(err.message)}`, "error");
+      }
+    }
+
+    async function loadProtocolState() {
+      try {
+        const [supply, burned, volume, count, reserve] = await Promise.all([
+          readContract.totalSupply(),
+          readContract.totalBurned(),
+          readContract.totalProtocolVolume(),
+          readContract.workCount(),
+          readContract.PROTOCOL_RESERVE()
+        ]);
+
+        document.getElementById("statSupply").textContent = formatRdr(supply, 2);
+        document.getElementById("statBurned").textContent = formatRdr(burned, 4);
+        document.getElementById("statVolume").textContent = formatRdr(volume, 2);
+        document.getElementById("statWorks").textContent = count.toString();
+        document.getElementById("reserveAddr").textContent = shortAddr(reserve);
+
+        if (userAddress) {
+          const bal = await readContract.balanceOf(userAddress);
+          document.getElementById("balancePill").textContent = formatRdr(bal, 2);
+        }
+
+        await renderWorks(Number(count));
+      } catch (err) {
+        showStatus(`Failed to read on-chain state: ${escapeHtml(err.message)}`, "error");
+      }
+    }
+
+    async function renderWorks(count) {
+      const grid = document.getElementById("worksGrid");
+      if (count === 0) {
+        grid.innerHTML = `
+          <div class="stat-card" style="grid-column: 1 / -1;">
+            <div class="stat-label">Empty Registry</div>
+            <div style="color: var(--muted); font-size: 0.9rem;">
+              No quantitative research modules have been registered yet. Connect your deployer wallet and publish the first module below.
+            </div>
+          </div>`;
+        return;
+      }
+
+      const cards = [];
+      for (let i = 1; i <= count; i++) {
+        const w = await readContract.works(i);
+        const unlocked = userAddress ? await readContract.hasAccess(i, userAddress) : false;
+        const isCreator = userAddress && w.creator.toLowerCase() === userAddress.toLowerCase();
+
+        const priceFormatted = formatRdr(w.price, 2);
+        const creatorCut = formatRdr((w.price * 9000n) / 10000n, 2);
+        const burnCut = formatRdr((w.price * 500n) / 10000n, 2);
+        const reserveCut = formatRdr((w.price * 500n) / 10000n, 2);
+        const href = resolveUriLink(w.metadataURI);
+
+        let actionHtml = "";
+        if (unlocked) {
+          actionHtml = `
+            <div class="unlocked-box">
+              <strong>${isCreator ? "Creator Entitlement Verified" : "On-Chain License Verified ✓"}</strong>
+              ${href
+                ? `<a class="uri" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open Research Access → ${escapeHtml(w.metadataURI)}</a>`
+                : `<span class="uri">Content Identifier: ${escapeHtml(w.metadataURI)}</span>`
+              }
+            </div>`;
+        } else if (!w.active) {
+          actionHtml = `<button class="btn-outline" disabled>Inactive Module</button>`;
+        } else {
+          actionHtml = `
+            <button class="btn-primary" onclick="purchaseAccess(${i})">
+              Unlock Permanent Access — ${priceFormatted}
+            </button>`;
+        }
+
+        cards.push(`
+          <div class="work-card">
+            <div>
+              <div class="work-top">
+                <span class="work-id">MODULE #${w.id.toString()}</span>
+                <span class="badge">${w.totalSales.toString()} ${Number(w.totalSales) === 1 ? "License" : "Licenses"}</span>
+              </div>
+              <div class="work-title">${escapeHtml(w.title)}</div>
+              <div class="work-meta">Creator: ${shortAddr(w.creator)}</div>
+            </div>
+
+            <div class="split-box">
+              Atomic Split: <strong>${creatorCut}</strong> Creator (90%) • <strong>${burnCut}</strong> Burned (5%) • <strong>${reserveCut}</strong> Reserve (5%)
+            </div>
+
+            ${actionHtml}
+          </div>
+        `);
+      }
+
+      grid.innerHTML = cards.join("");
+    }
+
+    async function registerWork() {
+      if (!writeContract) {
+        await connectWallet();
+        if (!writeContract) return;
+      }
+      const title = document.getElementById("workTitle").value.trim();
+      const uri = document.getElementById("workUri").value.trim();
+      const priceInput = document.getElementById("workPrice").value.trim();
+
+      if (!title || !uri || !priceInput || Number(priceInput) <= 0) {
+        showStatus("Please fill in the module title, access URI, and a valid RDR price.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("registerBtn");
+      try {
+        btn.disabled = true;
+        await ensureBaseSepolia();
+        const priceWei = ethers.parseUnits(priceInput, 18);
+        showStatus("Waiting for MetaMask signature to register module on-chain...", "info");
+
+        const tx = await writeContract.registerWork(title, uri, priceWei);
+        showStatus(`Transaction submitted (<a href="${EXPLORER_URL}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer">View on BaseScan</a>). Waiting for confirmation...`, "info");
+        await tx.wait();
+
+        document.getElementById("workTitle").value = "";
+        document.getElementById("workUri").value = "";
+        document.getElementById("workPrice").value = "";
+
+        showStatus(`Module registered on-chain! <a href="${EXPLORER_URL}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer">Inspect Tx</a>`, "success");
+        await loadProtocolState();
+      } catch (err) {
+        showStatus(`Registration failed: ${escapeHtml(err.shortMessage || err.message)}`, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function purchaseAccess(workId) {
+      if (!writeContract) {
+        await connectWallet();
+        if (!writeContract) return;
+      }
+      try {
+        await ensureBaseSepolia();
+        showStatus(`Initiating atomic 90/5/5 settlement for Module #${workId}...`, "info");
+        const tx = await writeContract.purchaseAccess(workId);
+        showStatus(`Settlement submitted (<a href="${EXPLORER_URL}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer">View on BaseScan</a>). Confirming...`, "info");
+        await tx.wait();
+
+        showStatus(`Access permanently unlocked for Module #${workId}! 5% RDR permanently burned. <a href="${EXPLORER_URL}/tx/${tx.hash}" target="_blank" rel="noopener noreferrer">Verify on BaseScan</a>`, "success");
+        await loadProtocolState();
+      } catch (err) {
+        showStatus(`Purchase failed: ${escapeHtml(err.shortMessage || err.message)}`, "error");
+      }
+    }
+
+    // Initialize links and read-only telemetry on load
+    (function init() {
+      const link = document.getElementById("contractLink");
+      link.href = `${EXPLORER_URL}/address/${CONTRACT_ADDRESS}`;
+      link.textContent = CONTRACT_ADDRESS;
+
+      if (window.ethereum) {
+        window.ethereum.on("accountsChanged", () => window.location.reload());
+        window.ethereum.on("chainChanged", () => window.location.reload());
+      }
+      loadProtocolState();
+    })();
+  </script>
+</body>
+</html>
