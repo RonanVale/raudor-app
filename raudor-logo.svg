@@ -1,1 +1,100 @@
-<link rel="icon" type="image/svg+xml" href="./raudor-logo.svg" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <radialGradient id="bgGlow" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#2a2210" />
+      <stop offset="55%" stop-color="#0e121a" />
+      <stop offset="100%" stop-color="#07090d" />
+    </radialGradient>
+
+    <linearGradient id="hexRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6df8b" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#b88e1e" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#f6df8b" stop-opacity="0.7" />
+    </linearGradient>
+
+    
+    <linearGradient id="goldBright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4c2" />
+      <stop offset="45%" stop-color="#e8c356" />
+      <stop offset="100%" stop-color="#c49823" />
+    </linearGradient>
+
+    <linearGradient id="goldMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba49" />
+      <stop offset="100%" stop-color="#a87e16" />
+    </linearGradient>
+
+    <linearGradient id="goldShadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b5891b" />
+      <stop offset="100%" stop-color="#785609" />
+    </linearGradient>
+
+    <linearGradient id="extrudeSide" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6b4c0a" />
+      <stop offset="100%" stop-color="#362403" />
+    </linearGradient>
+
+    
+    <filter id="dropShadow" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="10" dy="16" stdDeviation="12" flood-color="#000000" flood-opacity="0.75" />
+    </filter>
+  </defs>
+
+  
+  <rect width="512" height="512" rx="104" fill="#07090d" />
+
+  
+  <polygon points="256,50 442,157 442,371 256,478 70,371 70,157" fill="#040508" />
+  <polygon points="256,38 442,145 442,359 256,466 70,359 70,145" fill="url(#bgGlow)" stroke="url(#hexRim)" stroke-width="5" />
+  <polygon points="256,56 426,154 426,350 256,448 86,350 86,154" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-opacity="0.22" />
+
+  
+  <g filter="url(#dropShadow)">
+    
+    <path d="M 183 150 H 316 L 362 192 V 256 L 314 296 L 380 402 H 320 L 260 296 H 235 V 402 H 183 Z
+         M 235 196 V 256 H 296 L 314 240 V 212 L 296 196 Z" fill="#241702" fill-rule="evenodd" />
+
+    
+    <polygon points="165,382 217,382 235,402 183,402" fill="#3d2904" />
+    <polygon points="217,276 217,382 235,402 235,296" fill="url(#extrudeSide)" />
+    <polygon points="217,276 242,276 260,296 235,296" fill="#3d2904" />
+    <polygon points="302,382 362,382 380,402 320,402" fill="#3d2904" />
+    <polygon points="296,276 362,382 380,402 314,296" fill="url(#extrudeSide)" />
+    <polygon points="344,236 296,276 314,296 362,256" fill="#4f3606" />
+    <polygon points="344,172 344,236 362,256 362,192" fill="url(#extrudeSide)" />
+    <polygon points="298,130 344,172 362,192 316,150" fill="#825e10" />
+
+    
+    <polygon points="217,176 278,176 296,196 235,196" fill="#3d2904" />
+    <polygon points="217,176 217,236 235,256 235,196" fill="url(#extrudeSide)" />
+    <polygon points="278,176 296,192 314,212 296,196" fill="#4f3606" />
+
+    
+    
+    <polygon points="165,130 191,153 191,382 165,382" fill="url(#goldBright)" />
+    <polygon points="165,130 298,130 288,153 191,153" fill="url(#goldBright)" />
+    <polygon points="298,130 344,172 320,182 288,153" fill="url(#goldMid)" />
+    <polygon points="344,172 344,236 320,228 320,182" fill="url(#goldMid)" />
+
+    
+    <polygon points="344,236 296,276 272,256 320,228" fill="url(#goldShadow)" />
+    <polygon points="296,276 362,382 332,382 272,256" fill="url(#goldShadow)" />
+    <polygon points="272,256 332,382 302,382 242,276" fill="url(#goldMid)" />
+    <polygon points="191,256 272,256 242,276 217,276" fill="url(#goldShadow)" />
+    <polygon points="191,256 217,276 217,382 191,382" fill="url(#goldShadow)" />
+
+    
+    <polygon points="191,153 217,176 217,236 191,256" fill="url(#goldShadow)" />
+    <polygon points="191,153 288,153 278,176 217,176" fill="url(#goldShadow)" />
+    <polygon points="288,153 320,182 296,192 278,176" fill="url(#goldMid)" />
+    <polygon points="320,182 320,228 296,220 296,192" fill="url(#goldBright)" />
+    <polygon points="320,228 272,256 278,236 296,220" fill="url(#goldBright)" />
+    <polygon points="191,256 217,236 278,236 272,256" fill="url(#goldBright)" />
+
+    
+    <polyline points="165,382 165,130 298,130 344,172" fill="none" stroke="#fff9db" stroke-width="2.5" stroke-opacity="0.85" />
+    <polyline points="191,382 191,153 288,153 320,182 320,228 272,256 191,256" fill="none" stroke="#fff6cc" stroke-width="1.5" stroke-opacity="0.55" />
+    <line x1="272" y1="256" x2="332" y2="382" stroke="#fff6cc" stroke-width="1.5" stroke-opacity="0.55" />
+  </g>
+</svg>
